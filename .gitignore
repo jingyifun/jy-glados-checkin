@@ -1,0 +1,9 @@
+node_modules/
+dist/
+web/.next/
+.env
+.env.local
+web/.env*.local
+coverage/
+*.log
+.DS_Store

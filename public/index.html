@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>景屹小卖铺 GLaDOS 自动签到</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div>
+      <h1>景屹小卖铺 GLaDOS 自动签到服务</h1>
+      <p>多账号自动签到与邮件提醒</p>
+    </div>
+    <button id="logoutBtn" class="ghost hidden">退出</button>
+  </header>
+
+  <main>
+    <section id="authView" class="panel">
+      <div class="tabs">
+        <button id="loginTab" class="active">登录</button>
+        <button id="registerTab">注册</button>
+      </div>
+      <form id="authForm" class="stack">
+        <label>
+          邮箱
+          <input name="email" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          密码
+          <input name="password" type="password" autocomplete="current-password" minlength="10" required />
+        </label>
+        <button id="authSubmit" type="submit">登录</button>
+      </form>
+    </section>
+
+    <section id="appView" class="hidden">
+      <section class="toolbar">
+        <div>
+          <h2 id="userEmail">账号</h2>
+          <p id="userRole">普通用户</p>
+        </div>
+        <button id="refreshBtn" class="ghost">刷新</button>
+      </section>
+
+      <section class="grid">
+        <form id="accountForm" class="panel stack">
+          <h3>添加 GLaDOS 账号</h3>
+          <label>
+            Cookie
+            <textarea name="cookie" required rows="5" placeholder="koa:sess=...; koa:sess.sig=..."></textarea>
+          </label>
+          <button type="submit">添加账号</button>
+        </form>
+
+        <form id="settingsForm" class="panel stack">
+          <h3>邮件提醒</h3>
+          <label>
+            收件邮箱
+            <input name="recipientEmail" type="email" required />
+          </label>
+          <label class="check">
+            <input name="emailEnabled" type="checkbox" />
+            启用邮件
+          </label>
+          <label class="check">
+            <input name="failureEmailEnabled" type="checkbox" />
+            失败即时提醒
+          </label>
+          <label class="check">
+            <input name="dailySummaryEnabled" type="checkbox" />
+            每日摘要
+          </label>
+          <button type="submit">保存设置</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>GLaDOS 账号</h3>
+        <form id="accountFilterForm" class="account-filters">
+          <input name="search" type="search" placeholder="搜索邮箱、名称、Plan" />
+          <select name="enabled">
+            <option value="all">全部启停</option>
+            <option value="enabled">仅启用</option>
+            <option value="disabled">仅停用</option>
+          </select>
+          <select name="todayStatus">
+            <option value="all">全部签到</option>
+            <option value="checked">已签到</option>
+            <option value="failed">签到失败</option>
+            <option value="not_checked">未签到</option>
+          </select>
+          <select name="sort">
+            <option value="memberDays">会员天数</option>
+            <option value="points">积分</option>
+            <option value="displayName">账号名称</option>
+            <option value="plan">Plan</option>
+            <option value="todayCheckinAt">今日签到时间</option>
+            <option value="lastCheckinAt">最近签到时间</option>
+            <option value="createdAt">添加时间</option>
+          </select>
+          <select name="order">
+            <option value="asc">升序</option>
+            <option value="desc">降序</option>
+          </select>
+          <button type="submit">查询</button>
+          <button id="accountFilterReset" type="button" class="ghost">重置</button>
+        </form>
+        <div id="accountList" class="list"></div>
+        <div id="accountPagination" class="pagination"></div>
+      </section>
+
+      <section class="panel">
+        <h3>签到记录</h3>
+        <form id="resultFilterForm" class="result-filters">
+          <input name="name" type="search" placeholder="按账号名称查询" />
+          <button type="submit">查询</button>
+          <button id="resultFilterReset" type="button" class="ghost">重置</button>
+        </form>
+        <div id="resultList" class="list"></div>
+        <div id="resultPagination" class="pagination"></div>
+      </section>
+    </section>
+
+    <p id="message" class="message"></p>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+
+</html>

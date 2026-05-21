@@ -1,0 +1,136 @@
+x-app-build: &app-build
+  context: .
+  args:
+    NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3000}
+
+x-app-env: &app-env
+  NODE_ENV: production
+  PORT: 3000
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+  WEB_BASE_URL: ${WEB_BASE_URL:-http://localhost:3001}
+  NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:3000}
+  CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
+  DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-glados_checkin}
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:-replace-with-at-least-32-characters-jwt-secret}
+  COOKIE_ENCRYPTION_KEY: ${COOKIE_ENCRYPTION_KEY:-replace-with-at-least-32-characters-cookie-secret}
+  ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@example.com}
+  REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
+  BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+  AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-20}
+  AUTH_RATE_LIMIT_WINDOW: ${AUTH_RATE_LIMIT_WINDOW:-1 minute}
+  GLOBAL_RATE_LIMIT_MAX: ${GLOBAL_RATE_LIMIT_MAX:-300}
+  GLOBAL_RATE_LIMIT_WINDOW: ${GLOBAL_RATE_LIMIT_WINDOW:-1 minute}
+  MAX_ACCOUNTS_PER_USER: ${MAX_ACCOUNTS_PER_USER:-500}
+  GLADOS_TIMEOUT_MS: ${GLADOS_TIMEOUT_MS:-15000}
+  GLADOS_VIP_PLAN_MAP: ${GLADOS_VIP_PLAN_MAP:-31=Pro}
+  CHECKIN_START_TIME: ${CHECKIN_START_TIME:-00:05}
+  CHECKIN_SPREAD_MINUTES: ${CHECKIN_SPREAD_MINUTES:-0}
+  CHECKIN_ENQUEUE_BULK_SIZE: ${CHECKIN_ENQUEUE_BULK_SIZE:-1000}
+  SUMMARY_SEND_TIME: ${SUMMARY_SEND_TIME:-09:00}
+  SCHEDULER_INTERVAL_MS: ${SCHEDULER_INTERVAL_MS:-60000}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-30}
+  CHECKIN_RATE_LIMIT_MAX: ${CHECKIN_RATE_LIMIT_MAX:-10}
+  CHECKIN_RATE_LIMIT_DURATION_MS: ${CHECKIN_RATE_LIMIT_DURATION_MS:-1000}
+  CHECKIN_ATTEMPTS: ${CHECKIN_ATTEMPTS:-3}
+  CHECKIN_RETRY_BACKOFF_MS: ${CHECKIN_RETRY_BACKOFF_MS:-300000}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_FROM: ${SMTP_FROM:-GLaDOS Checkin <no-reply@example.com>}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-glados_checkin}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-glados_checkin}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: jy-glados-checkin:latest
+    build: *app-build
+    restart: "no"
+    environment: *app-env
+    command: ["bun", "run", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  api:
+    image: jy-glados-checkin:latest
+    build: *app-build
+    restart: unless-stopped
+    environment: *app-env
+    command: ["bun", "run", "start:api"]
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "--eval", "const r = await fetch('http://127.0.0.1:3000/health'); process.exit(r.ok ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    image: jy-glados-checkin:latest
+    build: *app-build
+    restart: unless-stopped
+    environment: *app-env
+    command: ["bun", "run", "start:worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  scheduler:
+    image: jy-glados-checkin:latest
+    build: *app-build
+    restart: unless-stopped
+    environment: *app-env
+    command: ["bun", "run", "start:scheduler"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: jy-glados-checkin:latest
+    build: *app-build
+    restart: unless-stopped
+    environment: *app-env
+    command: ["bun", "run", "start:web"]
+    ports:
+      - "${WEB_PORT:-3001}:3001"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
