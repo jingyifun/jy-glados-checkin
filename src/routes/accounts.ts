@@ -11,6 +11,7 @@ import { decryptText, encryptText } from '../security/encryption.js';
 import { validateGladosCookie } from '../services/cookie.js';
 import {
   checkinGlados,
+  fetchGladosCodes,
   fetchGladosStatusWithPoints,
   type GladosStatus,
   normalizeGladosError,
@@ -739,6 +740,27 @@ export const accountRoutes: FastifyPluginAsync = async (fastify) => {
     }
 
     return reply.code(204).send();
+  });
+
+  fastify.get('/glados-accounts/:id/codes', { preHandler: requireAuth }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const params = z.object({ id: z.string().uuid() }).safeParse(request.params);
+    if (!params.success) {
+      return reply.code(400).send({ error: '账号 ID 无效。' });
+    }
+
+    const account = await findOwnAccount(params.data.id, currentUser(request).sub);
+    if (!account) {
+      return reply.code(404).send({ error: '账号不存在。' });
+    }
+
+    try {
+      const codes = await fetchGladosCodes(decryptText(account.encrypted_cookie!));
+      return { codes };
+    } catch (error) {
+      const normalized = normalizeGladosError(error);
+      return reply.code(normalized.retryable ? 502 : 400).send({ error: normalized.message });
+    }
   });
 
   fastify.post('/glados-accounts/:id/status', { preHandler: requireAuth }, async (request, reply) => {

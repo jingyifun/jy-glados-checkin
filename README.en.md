@@ -297,6 +297,7 @@ Assuming one account takes 2-3 seconds, 10,000 accounts usually finish in roughl
 - `POST /glados-accounts`
 - `PATCH /glados-accounts/:id`
 - `DELETE /glados-accounts/:id`
+- `GET /glados-accounts/:id/codes`
 - `POST /glados-accounts/:id/status`
 - `POST /glados-accounts/:id/checkin`
 - `GET /checkin-results`

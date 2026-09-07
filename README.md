@@ -15,6 +15,7 @@ GLaDOS Checkin 是一个自托管的多用户 GLaDOS 自动签到平台。用户
 - 自动获取官方邮箱、Plan、会员天数、积分、邮箱类型。
 - 签到记录分页、查询、排序、详情查看。
 - 账号列表分页、查询、排序、启停、编辑、备注、删除确认。
+- 账号礼品码和邀请码查询，支持单独复制和一键复制全部。
 - BullMQ + Redis 队列，支持全局限速和失败重试。
 - 邮件提醒：失败提醒、每日摘要。
 - 管理员接口：用户列表、禁用用户、签到统计。
@@ -297,6 +298,7 @@ docker compose up -d --build
 - `POST /glados-accounts`
 - `PATCH /glados-accounts/:id`
 - `DELETE /glados-accounts/:id`
+- `GET /glados-accounts/:id/codes`
 - `POST /glados-accounts/:id/status`
 - `POST /glados-accounts/:id/checkin`
 - `GET /checkin-results`

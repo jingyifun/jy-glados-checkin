@@ -1,5 +1,6 @@
 'use client';
 
+import { GiftCodesDialog } from '@/components/app/gift-codes-dialog';
 import { LoginForm, type LoginFormMode } from '@/components/login-form';
 import {
   AlertDialog,
@@ -53,6 +54,7 @@ import {
   ChevronsUpDown,
   Eye,
   EyeOff,
+  Gift,
   KeyRound,
   Loader2,
   LogOut,
@@ -417,6 +419,7 @@ export function AppShell({ view }: AppShellProps) {
   const [accountCookie, setAccountCookie] = useState('');
   const [addingAccount, setAddingAccount] = useState(false);
   const [detailAccount, setDetailAccount] = useState<Account | null>(null);
+  const [giftCodeAccount, setGiftCodeAccount] = useState<Account | null>(null);
   const [editAccount, setEditAccount] = useState<Account | null>(null);
   const [editDisplayName, setEditDisplayName] = useState('');
   const [editRemark, setEditRemark] = useState('');
@@ -1239,6 +1242,10 @@ export function AppShell({ view }: AppShellProps) {
                                     <RefreshCw className="h-4 w-4" />
                                     刷新状态
                                   </DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => setGiftCodeAccount(account)}>
+                                    <Gift className="h-4 w-4" />
+                                    礼品码
+                                  </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem variant="destructive" onSelect={() => setDeleteAccount(account)}>
                                     <Trash2 className="h-4 w-4" />
@@ -1481,6 +1488,15 @@ export function AppShell({ view }: AppShellProps) {
           </form>
         </DialogContent>
       </Dialog>
+
+      {signedIn && giftCodeAccount && (
+        <GiftCodesDialog
+          key={giftCodeAccount.id}
+          account={giftCodeAccount}
+          api={api}
+          onClose={() => setGiftCodeAccount(null)}
+        />
+      )}
 
       <Dialog open={Boolean(detailResult)} onOpenChange={(open) => !open && setDetailResult(null)}>
         <DialogContent className="sm:max-w-2xl">

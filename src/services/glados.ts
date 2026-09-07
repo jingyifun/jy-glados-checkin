@@ -3,6 +3,7 @@ import { config } from '../config.js';
 const CHECKIN_URL = 'https://glados.cloud/api/user/checkin';
 const STATUS_URL = 'https://glados.cloud/api/user/status';
 const POINTS_URL = 'https://glados.cloud/api/user/points';
+const CODES_URL = 'https://glados.cloud/api/user/codes';
 
 export interface GladosResult {
   message: string;
@@ -21,6 +22,15 @@ export interface GladosStatus {
   plan: string | number | null;
   vip: number | null;
   traffic: number | null;
+}
+
+export interface GladosCode {
+  id: string | null;
+  type: 'system' | 'gift';
+  code: string;
+  days: number | null;
+  status: string | null;
+  usedTimes: number | null;
 }
 
 interface GladosPoints {
@@ -94,6 +104,7 @@ async function fetchJson(url: string, init: RequestInit): Promise<unknown> {
 function phaseLabel(phase: string): string {
   if (phase === 'Status') return '账号状态';
   if (phase === 'Points') return '积分';
+  if (phase === 'Codes') return '礼品码';
   return phase;
 }
 
@@ -177,6 +188,37 @@ function parsePointsBody(payload: unknown): number | null {
   return toNumber(data.points) ?? toNumber(data.balance);
 }
 
+function parseCodesBody(payload: unknown): GladosCode[] {
+  const body = assertApiOk(payload, 'Codes');
+  const invalidData = () => new GladosError('GLaDOS 礼品码接口返回数据格式不正确。', true);
+  if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+    throw invalidData();
+  }
+
+  const data = body.data as Record<string, unknown>;
+  // The official endpoint groups generated codes under system and invite codes under gift.
+  return (['system', 'gift'] as const).flatMap((type) => {
+    const rows = data[type] ?? [];
+    if (!Array.isArray(rows)) throw invalidData();
+
+    return rows.map((row): GladosCode => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw invalidData();
+      const item = row as Record<string, unknown>;
+      const code = toTrimmedString(item.code);
+      if (!code) throw invalidData();
+
+      return {
+        id: toTrimmedString(item.id),
+        type,
+        code,
+        days: toTrimmedString(item.days) === null ? null : toNumber(item.days),
+        status: toTrimmedString(item.status),
+        usedTimes: toTrimmedString(item.used_times) === null ? null : toNumber(item.used_times),
+      };
+    });
+  });
+}
+
 function parsePoints(payload: Record<string, unknown>, today: string): GladosPoints {
   const list = Array.isArray(payload.list) ? payload.list : [];
   const rows = list.filter((item): item is Record<string, unknown> => (
@@ -222,6 +264,18 @@ export async function fetchGladosPoints(cookie: string): Promise<number | null> 
     headers: commonHeaders(cookie),
   });
   return parsePointsBody(pointsPayload);
+}
+
+export async function fetchGladosCodes(cookie: string): Promise<GladosCode[]> {
+  const payload = await fetchJson(CODES_URL, {
+    method: 'GET',
+    headers: {
+      ...commonHeaders(cookie),
+      referer: 'https://glados.cloud/console/maker',
+      'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+    },
+  });
+  return parseCodesBody(payload);
 }
 
 export async function fetchGladosStatusWithPoints(cookie: string): Promise<GladosStatus> {
